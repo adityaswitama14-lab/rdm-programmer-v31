@@ -74,7 +74,20 @@ table{width:100%;border-collapse:collapse;font-size:.82rem}td,th{text-align:left
  <div id="batchPreview" class="small" style="margin-top:10px"></div>
  <p class="small warning">Catatan: proses batch mengubah alamat fixture yang dipilih berdasarkan urutan hasil scan. Pastikan urutan dan alamat sudah benar sebelum menjalankan.</p>
 </section>
+<section class="card">
+  <div class="row between">
+    <strong>DMX Universe Patch</strong>
+    <span class="pill" id="patchCount">0 fixture terpetakan</span>
+  </div>
 
+  <div id="patchSummary" class="small"
+       style="margin-top:10px">
+    Belum ada fixture dengan alamat yang diketahui.
+  </div>
+
+  <div id="patchTable" style="overflow-x:auto;
+       margin-top:10px"></div>
+</section>
 <section class="card">
  <div class="row between"><strong>Backup & Restore</strong><span class="pill">Penyimpanan lokal</span></div>
  <div class="row" style="margin-top:10px"><button id="export" class="secondary">Ekspor JSON</button><button id="importBtn" class="secondary">Impor JSON</button><input id="importFile" type="file" accept="application/json,.json" class="hidden"></div>
