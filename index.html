@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><link rel="manifest" href="./manifest.webmanifest">
+<title>RDM Programmer V3.1 Advanced</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0b1220;color:#edf2f7}
+*{box-sizing:border-box}body{margin:0;padding:16px;max-width:900px;margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 16px}
+h1{font-size:1.3rem;margin:0}.sub,.muted,.small{color:#9fb0c5}.sub{font-size:.85rem;margin-top:4px}
+.card{background:#141f30;border:1px solid #29384d;border-radius:15px;padding:15px;margin:12px 0}
+.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+button{border:0;border-radius:10px;padding:11px 13px;background:#2877df;color:white;font-weight:650;font-size:.9rem}
+button.secondary{background:#34445b}button.danger{background:#a53d48}button.good{background:#24734d}
+button:disabled{opacity:.4}input,select{background:#0c1625;color:white;border:1px solid #3b4e68;border-radius:9px;padding:10px;width:100%;font-size:.95rem}
+label{display:block;color:#aabbd0;font-size:.82rem;margin:10px 0 5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.status{font-size:.86rem;color:#aabbd0}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#d69e36;margin-right:7px}.dot.on{background:#37c878}
+.device{border:1px solid #33445c;border-radius:11px;padding:12px;margin-top:9px}.device.selected{border-color:#4b91ed}
+.uid{font: .85rem ui-monospace,monospace;color:#9fc6ff;overflow-wrap:anywhere}.device-title{font-weight:650}
+.pill{font-size:.72rem;border:1px solid #43556d;border-radius:20px;padding:3px 8px;color:#b9c9dc}
+.small{font-size:.78rem;line-height:1.45}.log{font: .76rem ui-monospace,monospace;white-space:pre-wrap;max-height:170px;overflow:auto;color:#b8c8dc}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+hr{border:0;border-top:1px solid #29384d;margin:13px 0}
+table{width:100%;border-collapse:collapse;font-size:.82rem}td,th{text-align:left;padding:8px 5px;border-bottom:1px solid #29384d}
+.hidden{display:none}.warning{color:#ffd28a}.success{color:#77dfa5}
+@media(max-width:520px){.grid3{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}body{padding:12px}}
+</style></head>
+<body>
+<header><div><h1>RDM Address Programmer</h1><div class="sub">V3.1 Advanced · ESP32-S3 · BLE</div></div>
+<div class="status"><span id="dot" class="dot"></span><span id="status">Belum terhubung</span></div></header>
+
+<section class="card">
+ <div class="row"><button id="connect">Hubungkan ESP32</button><button id="disconnect" class="secondary" disabled>Putuskan</button><button id="scan" class="secondary" disabled>Scan RDM</button><button id="autoScan" class="good" disabled>Auto Scan + GET</button></div>
+ <p class="small">Buka melalui HTTPS di Chrome Android. BLE aktif di ESP32 dengan nama <b>RDM-PROG-V2</b>. Data fixture dan riwayat tersimpan lokal. Setelah halaman pernah dibuka online, file aplikasi dapat dimuat offline; koneksi BLE tetap memerlukan ESP32 di dekat HP.</p>
+</section>
+
+<section class="card">
+ <div class="row between"><strong>Daftar perangkat RDM</strong><span class="pill" id="count">0 perangkat</span></div>
+ <div class="grid" style="margin-top:8px">
+  <div><label for="typeFilter">Filter jenis fixture</label><select id="typeFilter"><option value="">Semua jenis</option><option>PAR</option><option>Moving Head</option><option>Wash</option><option>Beam</option><option>Strobe</option><option>Dimmer</option><option>LED Bar</option><option>Lainnya</option></select></div>
+  <div><label for="groupView">Pengelompokan</label><select id="groupView"><option value="type">Kelompok berdasarkan jenis</option><option value="scan">Urutan hasil scan</option></select></div>
+ </div>
+ <div id="duplicateNotice" class="small warning" style="margin-top:8px"></div>
+ <div id="devices" class="status" style="margin-top:8px">Belum ada hasil scan.</div>
+</section>
+
+<section class="card">
+ <strong>Detail fixture terpilih</strong>
+ <div id="selected" class="status" style="margin-top:8px">Pilih perangkat dari daftar scan.</div>
+ <div class="grid">
+  <div><label for="fixtureName">Nama fixture (disimpan di HP)</label><input id="fixtureName" placeholder="Contoh: PAR kiri"></div>
+  <div><label for="address">DMX Start Address (1–512)</label><input id="address" type="number" min="1" max="512" inputmode="numeric" placeholder="Contoh: 1"></div>
+  <div><label for="fixtureType">Jenis fixture</label><select id="fixtureType"><option value="PAR">PAR</option><option value="Moving Head">Moving Head</option><option value="Wash">Wash</option><option value="Beam">Beam</option><option value="Strobe">Strobe</option><option value="Dimmer">Dimmer</option><option value="LED Bar">LED Bar</option><option value="Lainnya">Lainnya</option></select></div>
+  <div><label for="fixtureChannels">Jumlah channel DMX</label><input id="fixtureChannels" type="number" min="1" max="512" value="8"></div>
+ </div>
+ <div class="actions">
+  <button id="saveName" class="secondary" disabled>Simpan Nama</button><button id="read" class="secondary" disabled>Baca Alamat</button>
+  <button id="write" disabled>Simpan Alamat</button><button id="identifyOn" class="good" disabled>Identify ON</button>
+  <button id="identifyOff" class="danger" disabled>Identify OFF</button>
+ </div><p id="result" class="small"></p>
+</section>
+
+<section class="card">
+ <strong>Multi-device Address Programmer</strong>
+ <p class="small">Pilih fixture dari hasil scan, tentukan alamat awal dan jumlah channel per fixture. Alamat dihitung berurutan. Aplikasi memeriksa rentang 1–512 dan bentrok antarfixture yang tercatat.</p>
+ <div class="grid3">
+  <div><label for="batchStart">Alamat awal</label><input id="batchStart" type="number" min="1" max="512" value="1"></div>
+  <div><label for="footprint">Channel / fixture</label><input id="footprint" type="number" min="1" max="512" value="8"></div>
+  <div><label for="batchCount">Jumlah fixture</label><input id="batchCount" type="number" min="1" max="32" value="1"></div>
+ </div>
+ <div class="row" style="margin-top:10px"><button id="previewBatch" class="secondary" disabled>Hitung & Periksa</button><button id="runBatch" disabled>Jalankan SET berurutan</button></div>
+ <div id="batchPreview" class="small" style="margin-top:10px"></div>
+ <p class="small warning">Catatan: proses batch mengubah alamat fixture yang dipilih berdasarkan urutan hasil scan. Pastikan urutan dan alamat sudah benar sebelum menjalankan.</p>
+</section>
+
+<section class="card">
+ <div class="row between"><strong>Backup & Restore</strong><span class="pill">Penyimpanan lokal</span></div>
+ <div class="row" style="margin-top:10px"><button id="export" class="secondary">Ekspor JSON</button><button id="importBtn" class="secondary">Impor JSON</button><input id="importFile" type="file" accept="application/json,.json" class="hidden"></div>
+ <p class="small">Backup berisi nama fixture, UID, alamat terakhir yang diketahui, dan riwayat pada browser ini.</p>
+</section>
+
+<section class="card">
+ <div class="row between"><strong>Riwayat perubahan</strong><button id="clearHistory" class="danger">Hapus riwayat</button></div>
+ <div id="history" class="small muted" style="margin-top:8px">Belum ada riwayat.</div>
+</section>
+
+<section class="card"><strong>Log komunikasi</strong><div id="log" class="log" style="margin-top:10px">Aplikasi V3.1 Advanced siap.</div></section>
+<script>
+const SERVICE='7b6e0001-7d3a-4f4a-9b4c-2a7c1d000001', RX='7b6e0002-7d3a-4f4a-9b4c-2a7c1d000001', TX='7b6e0003-7d3a-4f4a-9b4c-2a7c1d000001';
+const STORE='rdm_prog_v3_fixtures', HIST='rdm_prog_v3_history';
+const APP_CACHE='rdm-programmer-v31-offline-v1';
+let device=null,server=null,rxChar=null,txChar=null,selected=-1,devices=[],profiles=load(STORE,{}),history=load(HIST,[]),pending=null,batchRunning=false,autoScanActive=false,autoReadQueue=[];
+const $=id=>document.getElementById(id);
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function persist(){localStorage.setItem(STORE,JSON.stringify(profiles));localStorage.setItem(HIST,JSON.stringify(history))}
+function log(s){$('log').textContent=new Date().toLocaleTimeString()+'  '+s+'\n'+$('log').textContent;$('log').textContent=$('log').textContent.slice(0,6000)}
+function status(s,on=false){$('status').textContent=s;$('dot').classList.toggle('on',on)}
+function controls(on){$('scan').disabled=!on;$('autoScan').disabled=!on;$('disconnect').disabled=!on;updateControls()}
+function updateControls(){let ok=!!server&&selected>=0;['saveName','read','write','identifyOn','identifyOff','previewBatch'].forEach(id=>$(id).disabled=!ok);$('runBatch').disabled=!ok||batchRunning}
+function profile(uid){return profiles[uid]||(profiles[uid]={name:'',type:'PAR',address:null,channels:8})}
+function addHistory(item){history.unshift({time:new Date().toISOString(),...item});history=history.slice(0,100);persist();renderHistory();renderPatch()}
+function renderHistory(){if(!history.length){$('history').textContent='Belum ada riwayat.';return} $('history').innerHTML='';history.slice(0,25).forEach(h=>{let d=document.createElement('div');d.style.padding='6px 0';d.style.borderBottom='1px solid #29384d';d.textContent=new Date(h.time).toLocaleString()+' · '+h.uid+' · '+h.action+(h.from!=null?' '+h.from+' → '+h.to:'');$('history').append(d)})}
+function uidCounts(){let c={};devices.forEach(d=>c[d.uid]=(c[d.uid]||0)+1);return c}
+function renderDevices(){
+ $('devices').innerHTML='';$('count').textContent=devices.length+' perangkat';
+ const counts=uidCounts(), dup=Object.entries(counts).filter(([u,n])=>n>1);
+ $('duplicateNotice').textContent=dup.length?'PERINGATAN: UID ganda terdeteksi ('+dup.map(([u,n])=>u+' ×'+n).join('; ')+'). Periksa jalur DMX, terminasi, dan hasil discovery. Fixture dengan UID ganda tidak dimasukkan ke batch otomatis.':'Tidak ada UID ganda pada hasil scan.';
+ if(!devices.length){$('devices').textContent='Belum ada hasil scan.';renderPatch();return}
+ const filter=$('typeFilter')?.value||'', mode=$('groupView')?.value||'type';
+ let visible=devices.filter(d=>!filter||((profile(d.uid).type||'PAR')===filter));
+ if(mode==='type'){
+   let groups={};visible.forEach(d=>{let t=profile(d.uid).type||'PAR';(groups[t]||(groups[t]=[])).push(d)});
+   Object.keys(groups).sort().forEach(t=>{let h=document.createElement('div');h.className='small muted';h.style.margin='12px 0 4px';h.textContent=t+' · '+groups[t].length+' fixture';$('devices').append(h);groups[t].forEach(d=>appendDeviceCard(d,counts))});
+ } else visible.forEach(d=>appendDeviceCard(d,counts));
+ if(!visible.length)$('devices').textContent='Tidak ada fixture sesuai filter.';
+ renderPatch();
+}
+function appendDeviceCard(d,counts){
+ let p=profile(d.uid),el=document.createElement('div');el.className='device'+(selected===d.index?' selected':'');
+ let top=document.createElement('div');top.className='row between';let title=document.createElement('div');title.className='device-title';title.textContent=p.name||('Fixture '+(d.index+1));let tag=document.createElement('span');tag.className='pill';tag.textContent=p.address?'Alamat '+p.address:'Alamat belum dibaca';top.append(title,tag);
+ let uid=document.createElement('div');uid.className='uid';uid.textContent=d.uid;let meta=document.createElement('div');meta.className='small muted';meta.textContent=(p.type||'PAR')+' · '+(p.channels||8)+' ch'+(counts[d.uid]>1?' · UID GANDA':'');
+ let b=document.createElement('button');b.className='secondary';b.textContent=selected===d.index?'Terpilih':'Pilih';b.onclick=()=>selectDevice(d.index);el.append(top,uid,meta,b);$('devices').append(el);
+}
+function renderPatch(){
+ let mapped=Object.entries(profiles).filter(([uid,p])=>Number.isInteger(Number(p.address))&&Number(p.address)>=1&&Number(p.address)<=512);
+ $('patchCount').textContent=mapped.length+' fixture terpetakan';
+ if(!mapped.length){$('patchSummary').textContent='Belum ada fixture dengan alamat yang diketahui.';$('patchTable').innerHTML='';return}
+ let rows=mapped.map(([uid,p])=>({uid,name:p.name||'Fixture',type:p.type||'PAR',start:Number(p.address),channels:Math.max(1,Number(p.channels)||1),end:Number(p.address)+Math.max(1,Number(p.channels)||1)-1}));
+ rows.sort((a,b)=>a.start-b.start);
+ let overlaps=new Set();for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++)if(rows[i].start<=rows[j].end&&rows[j].start<=rows[i].end){overlaps.add(i);overlaps.add(j)}
+ let beyond=rows.filter(r=>r.end>512);
+ $('patchSummary').innerHTML=(overlaps.size?'<span class="warning">Bentrok terdeteksi pada '+overlaps.size+' fixture.</span>':'<span class="success">Tidak ada bentrok di antara fixture yang tersimpan.</span>')+(beyond.length?' <span class="warning">Ada rentang melewati slot 512.</span>':'');
+ let table=document.createElement('table');table.innerHTML='<tr><th>Fixture</th><th>Jenis</th><th>Start</th><th>Channel</th><th>Rentang</th><th>Status</th></tr>';
+ rows.forEach((r,i)=>{let tr=document.createElement('tr');let vals=[r.name,r.type,r.start,r.channels,r.start+'–'+r.end,overlaps.has(i)?'BENTROK':(r.end>512?'MELEBIHI 512':'OK')];vals.forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.append(td)});table.append(tr)});
+ $('patchTable').innerHTML='';$('patchTable').append(table);
+}
+function selectDevice(i){selected=i;let d=devices.find(x=>x.index===i);if(!d)return;let p=profile(d.uid);$('selected').textContent='UID: '+d.uid;$('fixtureName').value=p.name||'';$('address').value=p.address??'';$('fixtureType').value=p.type||'PAR';$('fixtureChannels').value=p.channels||8;$('footprint').value=p.channels||8;renderDevices();updateControls();$('result').textContent=''}
+function send(cmd){if(!rxChar){log('Belum terhubung');return Promise.reject(Error('BLE belum terhubung'))}return rxChar.writeValue(new TextEncoder().encode(cmd)).then(()=>log('Kirim: '+cmd))}
+function commandAndWait(cmd,eventName,timeout=9000){if(pending)return Promise.reject(Error('Masih ada perintah berjalan'));return new Promise((resolve,reject)=>{let timer=setTimeout(()=>{pending=null;reject(Error('Timeout menunggu '+eventName))},timeout);pending={eventName,resolve:m=>{clearTimeout(timer);pending=null;resolve(m)},reject:e=>{clearTimeout(timer);pending=null;reject(e)}};send(cmd).catch(e=>{clearTimeout(timer);pending=null;reject(e)})})}
+function handleMessage(ev){let raw=new TextDecoder().decode(ev.target.value);raw.split(/\r?\n/).filter(Boolean).forEach(line=>{log('Terima: '+line);try{let m=JSON.parse(line);
+ if(m.event==='ready')status('Terhubung · '+m.name,true);
+ if(m.event==='scan_start'){devices=[];selected=-1;renderDevices();$('selected').textContent='Sedang scan...';updateControls()}
+ if(m.event==='device'){devices.push({index:m.index,uid:m.uid});renderDevices()}
+ if(m.event==='scan_done'){$('selected').textContent=m.count+' perangkat ditemukan';$('batchCount').value=Math.max(1,Math.min(m.count,32));updateControls();
+   if(autoScanActive){let counts=uidCounts();autoReadQueue=devices.filter(d=>counts[d.uid]===1).map(d=>d.index);readNextAuto()}
+ }
+ if(m.event==='get'){if(m.ok){let d=devices.find(x=>x.index===m.index);if(d){profile(d.uid).address=m.address;persist();renderDevices();if(selected===m.index)$('address').value=m.address} $('result').textContent='Alamat saat ini: '+m.address}else $('result').textContent='Gagal membaca alamat.';
+   if(autoScanActive){setTimeout(readNextAuto,160)}
+ }
+ if(m.event==='set'){if(m.ok&&m.verified){let d=devices.find(x=>x.index===m.index);if(d){let p=profile(d.uid),old=p.address;p.address=m.readback;p.channels=Math.max(1,Number($('fixtureChannels').value)||p.channels||8);p.type=$('fixtureType').value||p.type||'PAR';persist();addHistory({uid:d.uid,action:'SET terverifikasi',from:old,to:m.readback})} $('result').textContent='Alamat tersimpan dan terverifikasi: '+m.readback}else $('result').textContent=m.ok?'SET terkirim tetapi verifikasi gagal.':'Gagal mengubah alamat.'}
+ if(m.event==='identify')$('result').textContent=m.ok?'Identify '+(m.value?'ON':'OFF')+' berhasil.':'Identify gagal.';
+ if(m.event==='error')$('result').textContent='Error: '+m.message;
+ if(pending&&m.event===pending.eventName)pending.resolve(m);
+ if(pending&&m.event==='error')pending.reject(Error(m.message));
+ }catch(e){log('Pesan bukan JSON: '+line)}})}
+function readNextAuto(){
+ if(!autoScanActive)return;
+ if(!autoReadQueue.length){autoScanActive=false;$('result').textContent='Auto Scan selesai. UID unik dipindai dan alamat DMX berhasil dibaca sejauh respons perangkat tersedia.';log('Auto Scan + GET selesai');return}
+ let idx=autoReadQueue.shift();send('GET:'+idx).catch(e=>{log('Auto GET gagal: '+e.message);setTimeout(readNextAuto,180)});
+}
+$('connect').onclick=async()=>{try{if(!navigator.bluetooth){alert('Web Bluetooth tidak tersedia. Gunakan Chrome Android melalui HTTPS.');return}
+ device=await navigator.bluetooth.requestDevice({filters:[{name:'RDM-PROG-V2'}],optionalServices:[SERVICE]});
+ device.addEventListener('gattserverdisconnected',()=>{server=rxChar=txChar=null;status('Terputus');controls(false);if(pending){pending.reject(Error('BLE terputus'));pending=null}log('BLE terputus')});
+ server=await device.gatt.connect();let svc=await server.getPrimaryService(SERVICE);rxChar=await svc.getCharacteristic(RX);txChar=await svc.getCharacteristic(TX);await txChar.startNotifications();txChar.addEventListener('characteristicvaluechanged',handleMessage);controls(true);status('Terhubung',true);log('Terhubung ke '+device.name)
+ }catch(e){status('Gagal terhubung');log('Koneksi gagal: '+e.message)}};
+$('disconnect').onclick=()=>{if(device?.gatt.connected)device.gatt.disconnect()};
+$('scan').onclick=async()=>{try{autoScanActive=false;autoReadQueue=[];devices=[];selected=-1;renderDevices();updateControls();await send('SCAN')}catch(e){log(e.message)}};
+$('autoScan').onclick=async()=>{try{autoScanActive=true;autoReadQueue=[];devices=[];selected=-1;renderDevices();updateControls();$('result').textContent='Scanning RDM...';await send('SCAN')}catch(e){autoScanActive=false;log(e.message)}};
+$('typeFilter').onchange=renderDevices;$('groupView').onchange=renderDevices;
+$('saveName').onclick=()=>{let d=devices.find(x=>x.index===selected);if(!d)return;let p=profile(d.uid);p.name=$('fixtureName').value.trim();p.type=$('fixtureType').value;p.channels=Math.max(1,Math.min(512,Number($('fixtureChannels').value)||8));persist();renderDevices();$('result').textContent='Nama, jenis, dan channel fixture disimpan di browser.'};
+$('read').onclick=()=>send('GET:'+selected).catch(e=>$('result').textContent=e.message);
+$('write').onclick=()=>{let n=Number($('address').value);if(!Number.isInteger(n)||n<1||n>512){$('result').textContent='Masukkan alamat 1–512.';return}
+ let d=devices.find(x=>x.index===selected);let conflict=Object.entries(profiles).find(([uid,p])=>uid!==d?.uid&&p.address===n);if(conflict&&!confirm('Alamat '+n+' tercatat pada UID '+conflict[0]+'. Tetap lanjut?'))return;send('SET:'+selected+':'+n).catch(e=>$('result').textContent=e.message)};
+$('identifyOn').onclick=()=>send('IDENTIFY:'+selected+':1');$('identifyOff').onclick=()=>send('IDENTIFY:'+selected+':0');
+function batchPlan(){let start=Number($('batchStart').value),foot=Number($('footprint').value),count=Number($('batchCount').value);if(!Number.isInteger(start)||start<1||start>512||!Number.isInteger(foot)||foot<1||foot>512||!Number.isInteger(count)||count<1||count>devices.length)throw Error('Periksa alamat awal, channel, dan jumlah fixture.');let plan=devices.slice(0,count).map((d,i)=>({d,address:start+i*foot,end:start+i*foot+foot-1}));if(plan.some(x=>x.end>512))throw Error('Rentang alamat melewati 512.');
+ let counts=uidCounts();if(plan.some(x=>counts[x.d.uid]>1))throw Error('UID ganda terdeteksi. Batch dihentikan untuk mencegah salah alamat.');
+ let planUIDs=new Set(plan.map(x=>x.d.uid));
+ for(let x of plan){for(let [uid,p] of Object.entries(profiles)){if(planUIDs.has(uid)||!Number.isInteger(Number(p.address)))continue;let oldStart=Number(p.address),otherEnd=oldStart+(p.channels||1)-1;if(x.address<=otherEnd&&x.end>=oldStart)throw Error('Bentrok dengan fixture tersimpan UID '+uid+' pada alamat '+oldStart)}}
+ for(let i=0;i<plan.length;i++)for(let j=i+1;j<plan.length;j++)if(plan[i].address<=plan[j].end&&plan[j].address<=plan[i].end)throw Error('Rencana batch memiliki alamat yang saling bentrok.');
+ return plan}
+$('previewBatch').onclick=()=>{try{let plan=batchPlan();$('batchPreview').innerHTML='<table><tr><th>Fixture</th><th>UID</th><th>Alamat</th><th>Rentang</th></tr>'+plan.map(x=>'<tr><td>'+esc(profile(x.d.uid).name||('Fixture '+(x.d.index+1)))+'</td><td>'+esc(x.d.uid)+'</td><td>'+x.address+'</td><td>'+x.address+'–'+x.end+'</td></tr>').join('')+'</table><p class="success">Tidak ditemukan bentrok pada data fixture yang tersimpan.</p>';$('runBatch').disabled=false}catch(e){$('batchPreview').textContent='Pemeriksaan gagal: '+e.message;$('runBatch').disabled=true}};
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('runBatch').onclick=async()=>{if(!confirm('Jalankan SET berurutan untuk fixture sesuai urutan hasil scan?'))return;let plan;try{plan=batchPlan()}catch(e){alert(e.message);return}batchRunning=true;updateControls();try{for(let x of plan){$('result').textContent='Mengatur '+x.d.uid+' ke alamat '+x.address;let m=await commandAndWait('SET:'+x.d.index+':'+x.address,'set',12000);if(!m.ok||!m.verified)throw Error('Gagal/verifikasi gagal pada '+x.d.uid);profile(x.d.uid).address=m.readback;profile(x.d.uid).channels=Number($('footprint').value);persist();addHistory({uid:x.d.uid,action:'Batch SET terverifikasi',to:m.readback});}renderDevices();$('result').textContent='Batch selesai. Semua alamat terverifikasi.'}catch(e){$('result').textContent='Batch dihentikan: '+e.message}finally{batchRunning=false;updateControls()}};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify({version:31,exportedAt:new Date().toISOString(),profiles,history},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rdm-programmer-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;let data=JSON.parse(await f.text());if(![3,31].includes(data.version)||!data.profiles||!Array.isArray(data.history))throw Error('Format backup tidak dikenal');if(!confirm('Gabungkan data backup ke data browser ini?'))return;profiles={...profiles,...data.profiles};Object.values(profiles).forEach(p=>{if(!p.type)p.type='PAR';if(!p.channels)p.channels=8});history=[...data.history,...history].slice(0,100);persist();renderHistory();renderDevices();renderPatch();alert('Backup berhasil diimpor.')}catch(err){alert('Impor gagal: '+err.message)}e.target.value=''};
+$('clearHistory').onclick=()=>{if(confirm('Hapus seluruh riwayat lokal?')){history=[];persist();renderHistory()}};
+renderHistory();renderDevices();renderPatch();updateControls();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').then(()=>log('Offline cache siap')).catch(e=>log('Service worker: '+e.message));
+</script></body></html>

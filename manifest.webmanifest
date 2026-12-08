@@ -1,0 +1,9 @@
+{
+  "name": "RDM Address Programmer V3.1 Advanced",
+  "short_name": "RDM Programmer",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "description": "Web BLE RDM address programmer for ESP32-S3"
+}
